@@ -28,7 +28,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
     color: #fff;
     transition: 0.2s;
-
+    app-region: drag;
   }
 
   .cover {
@@ -84,20 +84,28 @@
     opacity: 0.8;
   }
 
-  .close-btn {
+  .music-card:hover .btn {
+    opacity: 1;
+  }
+
+  .btn {
     position: absolute;
     top: 6px;
-    right: 8px;
     font-size: 14px;
     cursor: pointer;
     opacity: 0;
     transition: opacity 0.2s;
     z-index: 10;
     pointer-events: auto;
+    app-region: no-drag;
   }
 
-  .music-card:hover .close-btn {
-    opacity: 1;
+  .close-btn {
+    right: 8px;
+  }
+
+  .lock-btn {
+    right: 28px;
   }
 </style>
 </head>
@@ -114,7 +122,8 @@
       <span id="totalTime">00:00</span>
     </div>
   </div>
-  <div class="close-btn" id="closeBtn">✕</div>
+  <div class="btn lock-btn" id="lockBtn">🔒</div>
+  <div class="btn close-btn" id="closeBtn">✕</div>
   
 </div>
 
@@ -122,19 +131,33 @@
   const card = document.getElementById("musicCard");
   const cover = document.getElementById("cover");
   const closeBtn = document.getElementById("closeBtn");
+  const lockBtn = document.getElementById("lockBtn");
 
   let currentSeconds = 0;
   let totalSeconds = 0;
   let progressTimer = null;
 
-  // 鼠标进入 -> 允许交互
-  card.addEventListener("mouseenter", () => {
-    window.electronAPI.setMouse(false);
-  });
+  let isLocked = true;
 
-  // 鼠标离开 -> 恢复穿透
-  card.addEventListener("mouseleave", () => {
-    window.electronAPI.setMouse(true);
+  function setMouse(data){
+    if(isLocked === true) window.electronAPI.setMouse(data)
+  }
+
+  lockBtn.addEventListener('mouseenter',()=>setMouse(false))
+  lockBtn.addEventListener('mouseleave',()=>setMouse(true))
+
+  closeBtn.addEventListener('mouseenter',()=>setMouse(false))
+  closeBtn.addEventListener('mouseleave',()=>setMouse(true))
+
+  lockBtn.addEventListener("click", () => {
+    isLocked = !isLocked;
+    if (isLocked) {
+      lockBtn.textContent = "🔒";
+      window.electronAPI.setMouse(true);
+    } else {
+      lockBtn.textContent = "🔓";
+      window.electronAPI.setMouse(false);
+    }
   });
 
   // 退出按钮
