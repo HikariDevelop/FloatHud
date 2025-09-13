@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>Music Floating Card</title>
+<style>
+  body {
+    margin: 0;
+    background: transparent;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+  }
+
+  .music-card {
+    position: relative;
+    width: 360px;
+    border-radius: 12px;
+    background: rgba(40,40,40,0.6);
+    backdrop-filter: blur(20px);
+    /* box-shadow: 0 6px 20px rgba(0,0,0,0.25); */
+    padding: 12px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+    color: #fff;
+    transition: 0.2s;
+
+  }
+
+  .cover {
+    width: 64px;
+    height: 64px;
+    border-radius: 6px;
+    background: #444;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center;
+    
+  }
+
+  .info {
+    flex: 1;
+    margin-left: 12px;
+  }
+
+  .title {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .artist {
+    font-size: 13px;
+    opacity: 0.9;
+    margin-bottom: 6px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.3);
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #fff;
+    transition: width 0.2s;
+  }
+
+  .time {
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    opacity: 0.8;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 10;
+    pointer-events: auto;
+  }
+
+  .music-card:hover .close-btn {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="music-card" id="musicCard">
+  <div class="cover" id="cover"></div>
+  <div class="info">
+    <div class="title" id="title">Title</div>
+    <div class="artist" id="artist">Artist</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="time">
+      <span id="currentTime">00:00</span>
+      <span id="totalTime">00:00</span>
+    </div>
+  </div>
+  <div class="close-btn" id="closeBtn">✕</div>
+  
+</div>
+
+<script>
+  const card = document.getElementById("musicCard");
+  const cover = document.getElementById("cover");
+  const closeBtn = document.getElementById("closeBtn");
+
+  let currentSeconds = 0;
+  let totalSeconds = 0;
+  let progressTimer = null;
+
+  // 鼠标进入 -> 允许交互
+  card.addEventListener("mouseenter", () => {
+    window.electronAPI.setMouse(false);
+  });
+
+  // 鼠标离开 -> 恢复穿透
+  card.addEventListener("mouseleave", () => {
+    window.electronAPI.setMouse(true);
+  });
+
+  // 退出按钮
+  closeBtn.addEventListener("click", () => {
+    window.electronAPI.exitApp();
+  });
+
+  // 时间格式化
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, "0");
+    const s = Math.floor(sec % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  // 更新 UI 的函数
+  function updateMusicInfo(data) {
+    if (data.cover) document.getElementById("cover").style.backgroundImage = `url('${data.cover}')`;
+    if (data.title) document.getElementById("title").textContent = data.title;
+    if (data.artist) document.getElementById("artist").textContent = data.artist;
+
+    if (data.totalTime) {
+      document.getElementById("totalTime").textContent = data.totalTime;
+      const parts = data.totalTime.split(":");
+      totalSeconds = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    }
+
+    if (data.currentTime) {
+      document.getElementById("currentTime").textContent = data.currentTime;
+      const parts = data.currentTime.split(":");
+      currentSeconds = parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    }
+
+    if (data.progress) {
+      document.getElementById("progressFill").style.width = data.progress + "%";
+    }
+
+    // 启动自动进度更新
+    startProgress();
+  }
+
+  // 自动进度更新
+  function startProgress() {
+    if (progressTimer) clearInterval(progressTimer);
+    progressTimer = setInterval(() => {
+      if (currentSeconds < totalSeconds) {
+        currentSeconds++;
+        const progress = (currentSeconds / totalSeconds) * 100;
+        document.getElementById("currentTime").textContent = formatTime(currentSeconds);
+        document.getElementById("progressFill").style.width = progress + "%";
+      } else {
+        clearInterval(progressTimer); // 播放结束
+      }
+    }, 1000);
+  }
+
+  // 示例：模拟 AJAX
+  setTimeout(() => {
+    updateMusicInfo({
+      cover: "https://upload.wikimedia.org/wikipedia/en/5/53/Michael_Jackson_-_Xscape.png",
+      title: "Love Never Felt So Good",
+      artist: "Michael Jackson",
+      currentTime: "01:43",
+      totalTime: "03:54",
+      progress: 45
+    });
+  }, 1000);
+</script>
+
+</body>
+</html>
