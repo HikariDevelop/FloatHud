@@ -108,6 +108,7 @@
     right: 28px;
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 </head>
 <body>
 
@@ -213,17 +214,26 @@
     }, 1000);
   }
 
-  // 示例：模拟 AJAX
-  setTimeout(() => {
+  function update(){
+    axios.get("http://127.0.0.1:8000/").then(response => {
+    data = response.data
+
     updateMusicInfo({
-      cover: "https://upload.wikimedia.org/wikipedia/en/5/53/Michael_Jackson_-_Xscape.png",
-      title: "Love Never Felt So Good",
-      artist: "Michael Jackson",
-      currentTime: "01:43",
-      totalTime: "03:54",
-      progress: 45
-    });
-  }, 1000);
+      cover:data.cover,
+      title:data.name,
+      artist:data.artists,
+      currentTime: formatTime(data.progress),
+      totalTime: formatTime(data.total),
+      progress: data.progress / data.total * 100
+    })
+  })
+  .catch(error => console.log)
+
+  setTimeout(()=>update(),1000)
+  }
+
+  update()
+
 </script>
 
 </body>
